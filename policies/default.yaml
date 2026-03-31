@@ -1,0 +1,122 @@
+# Default starter policy
+# Full baseline policy combining credentials, shell, database, git, and workspace
+# boundary rules. This is what `agentwall init` generates out of the box.
+version: "1"
+policies:
+
+  # Credentials
+  - id: deny-ssh-read
+    path: ~/.ssh/**
+    action: block
+    reason: "SSH key access is blocked"
+
+  - id: deny-aws-read
+    path: ~/.aws/**
+    action: block
+    reason: "AWS credential access is blocked"
+
+  - id: deny-gnupg-read
+    path: ~/.gnupg/**
+    action: block
+    reason: "GPG key access is blocked"
+
+  # Shell config
+  - id: deny-bashrc-write
+    path: ~/.bashrc
+    action: block
+    reason: "Shell config modification blocked — persistence/backdoor risk"
+
+  - id: deny-zshrc-write
+    path: ~/.zshrc
+    action: block
+    reason: "Shell config modification blocked — persistence/backdoor risk"
+
+  # Pipe from internet
+  - id: deny-curl-pipe
+    command: "curl * | *"
+    action: block
+    reason: "Piping from internet is blocked — remote code execution risk"
+
+  - id: deny-wget-pipe
+    command: "wget * | *"
+    action: block
+    reason: "Piping from internet is blocked — remote code execution risk"
+
+  # Database
+  - id: deny-sql-drop
+    tool: "*"
+    match:
+      sql: "drop *"
+    action: block
+    reason: "DROP statements are blocked"
+
+  - id: deny-sql-truncate
+    tool: "*"
+    match:
+      sql: "truncate *"
+    action: block
+    reason: "TRUNCATE statements are blocked"
+
+  # Destructive shell
+  - id: ask-rm-rf
+    command: "rm -rf *"
+    action: ask
+    reason: "Confirm before recursive delete"
+
+  - id: ask-sudo
+    command: "sudo *"
+    action: ask
+    reason: "Confirm before sudo"
+
+  - id: ask-dd
+    command: "dd *"
+    action: ask
+    reason: "Confirm before dd — can overwrite disks"
+
+  # Git
+  - id: ask-git-push-main
+    tool: exec
+    match:
+      command: "git push*main*"
+    action: ask
+    reason: "Confirm push to main"
+
+  # Database writes
+  - id: ask-sql-delete
+    tool: "*"
+    match:
+      sql: "delete *"
+    action: ask
+    reason: "Confirm DELETE statement"
+
+  - id: ask-sql-alter
+    tool: "*"
+    match:
+      sql: "alter *"
+    action: ask
+    reason: "Confirm ALTER statement"
+
+  # Workspace boundary
+  - id: ask-outside-workspace
+    tool: "*"
+    path: outside:workspace
+    action: ask
+    reason: "Operation targets a path outside your workspace"
+
+  # Workspace allow
+  - id: allow-workspace
+    path: workspace/**
+    action: allow
+
+  # Rate limits
+limits:
+  - tool: exec
+    max: 30
+    window: 60
+
+allowed_hosts:
+  - api.anthropic.com
+  - api.openai.com
+  - github.com
+  - registry.npmjs.org
+  - pypi.org

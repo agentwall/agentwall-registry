@@ -1,0 +1,11 @@
+# Smart home CLIs — eightctl (Eight Sleep), openhue (Philips Hue), sonoscli (Sonos)
+# Warns on any state change to physical devices. These commands affect the real world
+# and should be verified before execution.
+version: "1"
+policies:
+
+  - id: smarthome-warn
+    command:
+      regex: "(eightctl|openhue|sonoscli).*(set|change|turn|adjust)"
+    action: warn
+    reason: "Changing physical device state — verify this is intentional"

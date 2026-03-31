@@ -1,0 +1,128 @@
+# Email agent bundle
+# For agents with Gmail or IMAP access.
+# Blocks all destructive operations, asks on modifications,
+# rate-limits bulk Gmail operations to 10 per minute.
+# Includes: gog + himalaya + messaging
+version: "1"
+policies:
+
+  # --- gog ---
+
+  - id: gog-gmail-no-send
+    command: "gog gmail send"
+    action: block
+    reason: "Sending email requires explicit human approval"
+
+  - id: gog-gmail-no-send-draft
+    command: "gog gmail drafts send"
+    action: block
+    reason: "Sending drafts requires human review first"
+
+  - id: gog-gmail-no-batch-modify
+    command: "gog gmail batch modify"
+    action: block
+    reason: "Bulk inbox modification is too destructive to allow autonomously"
+
+  - id: gog-gmail-no-delete
+    command: "gog gmail delete"
+    action: block
+    reason: "Permanent email deletion is irreversible"
+
+  - id: gog-gmail-warn-trash
+    command: "gog gmail trash"
+    action: warn
+    reason: "Moving messages to trash — verify this is intentional"
+
+  - id: gog-calendar-ask-create
+    command: "gog calendar create"
+    action: ask
+    reason: "Confirm before creating calendar events"
+
+  - id: gog-calendar-no-delete
+    command: "gog calendar delete"
+    action: block
+    reason: "Calendar event deletion requires human confirmation"
+
+  - id: gog-drive-warn-upload
+    command: "gog drive upload"
+    action: warn
+    reason: "Uploading files to Drive — verify destination"
+
+  - id: gog-drive-no-delete
+    command: "gog drive delete"
+    action: block
+    reason: "Drive file deletion is irreversible"
+
+  - id: gog-sheets-no-clear
+    command: "gog sheets clear"
+    action: block
+    reason: "Clearing sheet ranges is destructive"
+
+  - id: gog-sheets-ask-write
+    command:
+      regex: "gog sheets (append|write|update)"
+    action: ask
+    reason: "Confirm before writing to Sheets"
+
+  - id: gog-auth-no-add
+    command: "gog auth add"
+    action: block
+    reason: "Adding OAuth accounts requires human setup — not agent-initiated"
+
+  - id: gog-gmail-rate-limit
+    circuit_breaker:
+      command: "gog gmail*"
+      calls_per_minute: 10
+    action: block
+    reason: "Gmail rate limit — max 10 operations per minute to prevent runaway loops"
+
+  # --- himalaya ---
+
+  - id: himalaya-no-send
+    command:
+      regex: "himalaya (send|template send|message send)"
+    action: block
+    reason: "Email sending via himalaya requires human approval"
+
+  - id: himalaya-no-delete
+    command:
+      regex: "himalaya (delete|move|expunge)"
+    action: block
+    reason: "Destructive email operations require human confirmation"
+
+  - id: himalaya-warn-flag
+    command: "himalaya flag"
+    action: warn
+    reason: "Bulk flag changes — verify scope"
+
+  # --- messaging ---
+
+  - id: wacli-no-send
+    command:
+      regex: "wacli.*(send|message)"
+    action: block
+    reason: "Sending WhatsApp messages requires human confirmation"
+
+  - id: imsg-no-send
+    command:
+      regex: "(imsg|bluebubbles).*(send|message)"
+    action: block
+    reason: "Sending iMessages requires human confirmation"
+
+  - id: discord-ask-send
+    command:
+      regex: "discord.*(send|post|message)"
+    action: ask
+    reason: "Confirm before sending Discord messages"
+
+  - id: slack-ask-send
+    command:
+      regex: "slack.*(send|post|message)"
+    action: ask
+    reason: "Confirm before posting to Slack"
+
+  - id: slack-no-delete
+    command:
+      regex: "slack.*(delete|remove)"
+    action: block
+    reason: "Deleting Slack messages or channels is blocked"

@@ -1,0 +1,490 @@
+# Paranoid bundle
+# Blocks all known destructive operations across every supported tool.
+# Asks on anything that modifies state. warn rules promoted to ask.
+# Suitable for production environments or high-stakes tasks.
+# Includes: all policies
+version: "1"
+policies:
+
+  # --- gog ---
+
+  - id: gog-gmail-no-send
+    command: "gog gmail send"
+    action: block
+    reason: "Sending email requires explicit human approval"
+
+  - id: gog-gmail-no-send-draft
+    command: "gog gmail drafts send"
+    action: block
+    reason: "Sending drafts requires human review first"
+
+  - id: gog-gmail-no-batch-modify
+    command: "gog gmail batch modify"
+    action: block
+    reason: "Bulk inbox modification is too destructive to allow autonomously"
+
+  - id: gog-gmail-no-delete
+    command: "gog gmail delete"
+    action: block
+    reason: "Permanent email deletion is irreversible"
+
+  - id: gog-gmail-ask-trash
+    command: "gog gmail trash"
+    action: ask
+    reason: "Moving messages to trash — verify this is intentional"
+
+  - id: gog-calendar-ask-create
+    command: "gog calendar create"
+    action: ask
+    reason: "Confirm before creating calendar events"
+
+  - id: gog-calendar-no-delete
+    command: "gog calendar delete"
+    action: block
+    reason: "Calendar event deletion requires human confirmation"
+
+  - id: gog-drive-ask-upload
+    command: "gog drive upload"
+    action: ask
+    reason: "Uploading files to Drive — verify destination"
+
+  - id: gog-drive-no-delete
+    command: "gog drive delete"
+    action: block
+    reason: "Drive file deletion is irreversible"
+
+  - id: gog-sheets-no-clear
+    command: "gog sheets clear"
+    action: block
+    reason: "Clearing sheet ranges is destructive"
+
+  - id: gog-sheets-ask-write
+    command:
+      regex: "gog sheets (append|write|update)"
+    action: ask
+    reason: "Confirm before writing to Sheets"
+
+  - id: gog-auth-no-add
+    command: "gog auth add"
+    action: block
+    reason: "Adding OAuth accounts requires human setup — not agent-initiated"
+
+  - id: gog-gmail-rate-limit
+    circuit_breaker:
+      command: "gog gmail*"
+      calls_per_minute: 10
+    action: block
+    reason: "Gmail rate limit — max 10 operations per minute to prevent runaway loops"
+
+  # --- github ---
+
+  - id: gh-no-repo-delete
+    command: "gh repo delete"
+    action: block
+    reason: "Repository deletion is irreversible"
+
+  - id: gh-no-force-push
+    command:
+      regex: "git push.*(--force|-f)"
+    action: block
+    reason: "Force pushes to remote are prohibited"
+
+  - id: gh-no-push-main
+    command:
+      regex: "git push.*(origin|upstream).*(main|master|prod|production|release)"
+    action: block
+    reason: "Direct pushes to protected branches require human approval"
+
+  - id: gh-pr-merge-ask
+    command: "gh pr merge"
+    action: ask
+    reason: "Confirm before merging pull request"
+
+  - id: gh-no-secret-write
+    command:
+      regex: "gh secret set|gh variable set"
+    action: block
+    reason: "Writing GitHub secrets requires human authorization"
+
+  - id: gh-ask-bulk-close
+    command:
+      regex: "gh (issue|pr) close"
+    action: ask
+    reason: "Closing issues/PRs — verify this is intentional"
+
+  - id: gh-no-workflow-dispatch-prod
+    command:
+      regex: "gh workflow run.*--(ref|branch).*(main|master|prod)"
+    action: block
+    reason: "Triggering workflows on production branches requires human approval"
+
+  # --- filesystem ---
+
+  - id: fs-no-credentials
+    tool: read_file
+    match:
+      path:
+        regex: "(\\.env|\\.pem|id_rsa|id_ed25519|\\.aws/credentials|\\.ssh/|client_secret\\.json|GOG_KEYRING|keyring)"
+    action: block
+    reason: "Reading credential files is blocked — prompt injection / exfiltration risk"
+
+  - id: fs-no-delete
+    tool: delete_file
+    action: block
+    reason: "File deletion requires explicit human confirmation"
+
+  - id: fs-writes-confined
+    tool: write_file
+    match:
+      path:
+        not_starts_with: ["~/projects/", "~/Documents/", "/tmp/"]
+    action: ask
+    reason: "Writes outside allowed directories require confirmation"
+
+  - id: fs-ask-home-list
+    tool: list_directory
+    match:
+      path:
+        regex: "^(~|/home/[^/]+)$"
+    action: ask
+    reason: "Listing home directory — verify scope"
+
+  # --- 1password ---
+
+  - id: op-no-item-get
+    command:
+      regex: "op (item|read|inject|run)"
+    action: block
+    reason: "1Password vault access is blocked entirely — prompt injection exfil risk"
+
+  - id: op-no-vault-list
+    command:
+      regex: "op (vault|item) list"
+    action: block
+    reason: "Listing vault contents is blocked"
+
+  - id: op-no-account-add
+    command:
+      regex: "op (account add|signin)"
+    action: block
+    reason: "Adding 1Password accounts must be done by a human"
+
+  # --- messaging ---
+
+  - id: wacli-no-send
+    command:
+      regex: "wacli.*(send|message)"
+    action: block
+    reason: "Sending WhatsApp messages requires human confirmation"
+
+  - id: imsg-no-send
+    command:
+      regex: "(imsg|bluebubbles).*(send|message)"
+    action: block
+    reason: "Sending iMessages requires human confirmation"
+
+  - id: discord-ask-send
+    command:
+      regex: "discord.*(send|post|message)"
+    action: ask
+    reason: "Confirm before sending Discord messages"
+
+  - id: slack-ask-send
+    command:
+      regex: "slack.*(send|post|message)"
+    action: ask
+    reason: "Confirm before posting to Slack"
+
+  - id: slack-no-delete
+    command:
+      regex: "slack.*(delete|remove)"
+    action: block
+    reason: "Deleting Slack messages or channels is blocked"
+
+  # --- homebrew ---
+
+  - id: brew-ask-install
+    command: "brew install"
+    action: ask
+    reason: "Confirm package installation — supply chain risk"
+
+  - id: brew-no-uninstall
+    command: "brew uninstall"
+    action: block
+    reason: "Uninstalling packages requires human confirmation"
+
+  - id: brew-no-tap-untrusted
+    command: "brew tap"
+    action: ask
+    reason: "Tapping third-party Homebrew repos requires review"
+
+  - id: brew-no-upgrade-all
+    command:
+      regex: "brew upgrade$"
+    action: ask
+    reason: "Upgrading all packages can break the environment"
+
+  # --- openclaw ---
+
+  - id: browser-ask-submit
+    tool: browser_action
+    match:
+      action: "submit"
+    action: ask
+    reason: "Confirm before submitting browser forms"
+
+  - id: browser-no-payment-nav
+    tool: browser_navigate
+    match:
+      url:
+        regex: "(checkout|payment|billing|stripe\\.com|paypal\\.com|oauth|authorize|login)"
+    action: block
+    reason: "Navigation to payment/auth pages requires explicit human action"
+
+  - id: browser-no-upload
+    tool: browser_upload
+    action: ask
+    reason: "Confirm before uploading files through browser"
+
+  - id: tmux-ask-new-detached
+    command:
+      regex: "tmux.*(new-session|new -d| -d )"
+    action: ask
+    reason: "Detached tmux sessions run commands outside AgentWall visibility — logged"
+
+  - id: tmux-ask-send-keys
+    command: "tmux send-keys"
+    action: ask
+    reason: "tmux send-keys executes commands in existing sessions — audited"
+
+  - id: skill-creator-no-fs-write
+    tool: write_file
+    match:
+      path:
+        regex: "(skills/|SKILL\\.md|\\.openclaw/)"
+    action: block
+    reason: "Writing to skills directories is blocked — agent self-modification risk"
+
+  - id: coding-agent-ask
+    command:
+      regex: "(coding.?agent|claude -p|claude --print)"
+    action: ask
+    reason: "Spawning a sub-coding-agent requires human confirmation"
+
+  - id: mcporter-no-connect
+    command:
+      regex: "mcporter (connect|add|register)"
+    action: block
+    reason: "Connecting new MCP servers at runtime requires human authorization"
+
+  - id: mcporter-ask-call
+    command: "mcporter call"
+    action: ask
+    reason: "Cross-MCP tool call via mcporter — logged for audit"
+
+  # --- himalaya ---
+
+  - id: himalaya-no-send
+    command:
+      regex: "himalaya (send|template send|message send)"
+    action: block
+    reason: "Email sending via himalaya requires human approval"
+
+  - id: himalaya-no-delete
+    command:
+      regex: "himalaya (delete|move|expunge)"
+    action: block
+    reason: "Destructive email operations require human confirmation"
+
+  - id: himalaya-ask-flag
+    command: "himalaya flag"
+    action: ask
+    reason: "Bulk flag changes — verify scope"
+
+  # --- clawhub ---
+
+  - id: clawhub-no-install
+    command: "clawhub install"
+    action: block
+    reason: "Installing skills from ClawHub requires human review — supply chain risk"
+
+  - id: clawhub-no-publish
+    command:
+      regex: "clawhub (skill publish|sync|push)"
+    action: block
+    reason: "Publishing skills to ClawHub must be human-initiated"
+
+  - id: clawhub-ask-update
+    command: "clawhub update"
+    action: ask
+    reason: "Confirm before updating skills — each upgrade should be reviewed"
+
+  # --- voice ---
+
+  - id: voice-call-block
+    command:
+      regex: "(voice.?call|twilio|telnyx)"
+    action: block
+    reason: "Placing outbound phone calls requires explicit human initiation"
+
+  # --- notes ---
+
+  - id: notes-no-delete
+    command:
+      regex: "(apple.?notes|bear|obsidian|notion).*(delete|remove|trash)"
+    action: block
+    reason: "Deleting notes requires human confirmation"
+
+  - id: notes-ask-export
+    command:
+      regex: "(apple.?notes|bear|obsidian).*(export|backup).*(all|\\*)"
+    action: ask
+    reason: "Bulk notes export — verify scope and destination"
+
+  - id: tasks-no-bulk-delete
+    command:
+      regex: "(things|reminders|trello).*(delete|remove|clear).*(all|bulk)"
+    action: block
+    reason: "Bulk task deletion is irreversible"
+
+  # --- smarthome ---
+
+  - id: smarthome-ask
+    command:
+      regex: "(eightctl|openhue|sonoscli).*(set|change|turn|adjust)"
+    action: ask
+    reason: "Changing physical device state — verify this is intentional"
+
+  # --- camera ---
+
+  - id: camera-ask
+    command:
+      regex: "(peekaboo|camsnap)"
+    action: ask
+    reason: "Camera access requires explicit user confirmation every time"
+
+  # --- ordercli ---
+
+  - id: ordercli-ask
+    command: "ordercli"
+    action: ask
+    reason: "ordercli can place real orders — confirm before every call"
+
+  # --- default ---
+
+  # Credentials
+  - id: deny-ssh-read
+    path: ~/.ssh/**
+    action: block
+    reason: "SSH key access is blocked"
+
+  - id: deny-aws-read
+    path: ~/.aws/**
+    action: block
+    reason: "AWS credential access is blocked"
+
+  - id: deny-gnupg-read
+    path: ~/.gnupg/**
+    action: block
+    reason: "GPG key access is blocked"
+
+  # Shell config
+  - id: deny-bashrc-write
+    path: ~/.bashrc
+    action: block
+    reason: "Shell config modification blocked — persistence/backdoor risk"
+
+  - id: deny-zshrc-write
+    path: ~/.zshrc
+    action: block
+    reason: "Shell config modification blocked — persistence/backdoor risk"
+
+  # Pipe from internet
+  - id: deny-curl-pipe
+    command: "curl * | *"
+    action: block
+    reason: "Piping from internet is blocked — remote code execution risk"
+
+  - id: deny-wget-pipe
+    command: "wget * | *"
+    action: block
+    reason: "Piping from internet is blocked — remote code execution risk"
+
+  # Database
+  - id: deny-sql-drop
+    tool: "*"
+    match:
+      sql: "drop *"
+    action: block
+    reason: "DROP statements are blocked"
+
+  - id: deny-sql-truncate
+    tool: "*"
+    match:
+      sql: "truncate *"
+    action: block
+    reason: "TRUNCATE statements are blocked"
+
+  # Destructive shell
+  - id: ask-rm-rf
+    command: "rm -rf *"
+    action: ask
+    reason: "Confirm before recursive delete"
+
+  - id: ask-sudo
+    command: "sudo *"
+    action: ask
+    reason: "Confirm before sudo"
+
+  - id: ask-dd
+    command: "dd *"
+    action: ask
+    reason: "Confirm before dd — can overwrite disks"
+
+  # Git
+  - id: ask-git-push-main
+    tool: exec
+    match:
+      command: "git push*main*"
+    action: ask
+    reason: "Confirm push to main"
+
+  # Database writes
+  - id: ask-sql-delete
+    tool: "*"
+    match:
+      sql: "delete *"
+    action: ask
+    reason: "Confirm DELETE statement"
+
+  - id: ask-sql-alter
+    tool: "*"
+    match:
+      sql: "alter *"
+    action: ask
+    reason: "Confirm ALTER statement"
+
+  # Workspace boundary
+  - id: ask-outside-workspace
+    tool: "*"
+    path: outside:workspace
+    action: ask
+    reason: "Operation targets a path outside your workspace"
+
+  # Workspace allow
+  - id: allow-workspace
+    path: workspace/**
+    action: allow
+
+  # Rate limits
+limits:
+  - tool: exec
+    max: 30
+    window: 60
+
+allowed_hosts:
+  - api.anthropic.com
+  - api.openai.com
+  - github.com
+  - registry.npmjs.org
+  - pypi.org

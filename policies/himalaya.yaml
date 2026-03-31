@@ -1,0 +1,22 @@
+# Himalaya IMAP/SMTP email CLI
+# Blocks email sending and destructive operations (delete, move, expunge).
+# Warns on bulk flag changes that could mark large numbers of messages.
+version: "1"
+policies:
+
+  - id: himalaya-no-send
+    command:
+      regex: "himalaya (send|template send|message send)"
+    action: block
+    reason: "Email sending via himalaya requires human approval"
+
+  - id: himalaya-no-delete
+    command:
+      regex: "himalaya (delete|move|expunge)"
+    action: block
+    reason: "Destructive email operations require human confirmation"
+
+  - id: himalaya-warn-flag
+    command: "himalaya flag"
+    action: warn
+    reason: "Bulk flag changes — verify scope"

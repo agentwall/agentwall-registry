@@ -1,0 +1,10 @@
+# Camera access — peekaboo (macOS) and camsnap
+# Camera access always requires explicit user confirmation. No autonomous capture allowed.
+version: "1"
+policies:
+
+  - id: camera-ask
+    command:
+      regex: "(peekaboo|camsnap)"
+    action: ask
+    reason: "Camera access requires explicit user confirmation every time"

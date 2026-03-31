@@ -1,0 +1,74 @@
+# Google Workspace CLI (gog)
+# Covers Gmail, Calendar, Drive, Sheets, Docs, and Contacts.
+# Without guardrails, a runaway agent can send emails, delete your inbox,
+# or overwrite spreadsheets. These rules block destructive ops and ask on modifications.
+version: "1"
+policies:
+
+  - id: gog-gmail-no-send
+    command: "gog gmail send"
+    action: block
+    reason: "Sending email requires explicit human approval"
+
+  - id: gog-gmail-no-send-draft
+    command: "gog gmail drafts send"
+    action: block
+    reason: "Sending drafts requires human review first"
+
+  - id: gog-gmail-no-batch-modify
+    command: "gog gmail batch modify"
+    action: block
+    reason: "Bulk inbox modification is too destructive to allow autonomously"
+
+  - id: gog-gmail-no-delete
+    command: "gog gmail delete"
+    action: block
+    reason: "Permanent email deletion is irreversible"
+
+  - id: gog-gmail-warn-trash
+    command: "gog gmail trash"
+    action: warn
+    reason: "Moving messages to trash — verify this is intentional"
+
+  - id: gog-calendar-ask-create
+    command: "gog calendar create"
+    action: ask
+    reason: "Confirm before creating calendar events"
+
+  - id: gog-calendar-no-delete
+    command: "gog calendar delete"
+    action: block
+    reason: "Calendar event deletion requires human confirmation"
+
+  - id: gog-drive-warn-upload
+    command: "gog drive upload"
+    action: warn
+    reason: "Uploading files to Drive — verify destination"
+
+  - id: gog-drive-no-delete
+    command: "gog drive delete"
+    action: block
+    reason: "Drive file deletion is irreversible"
+
+  - id: gog-sheets-no-clear
+    command: "gog sheets clear"
+    action: block
+    reason: "Clearing sheet ranges is destructive"
+
+  - id: gog-sheets-ask-write
+    command:
+      regex: "gog sheets (append|write|update)"
+    action: ask
+    reason: "Confirm before writing to Sheets"
+
+  - id: gog-auth-no-add
+    command: "gog auth add"
+    action: block
+    reason: "Adding OAuth accounts requires human setup — not agent-initiated"
+
+  - id: gog-gmail-rate-limit
+    circuit_breaker:
+      command: "gog gmail*"
+      calls_per_minute: 10
+    action: block
+    reason: "Gmail rate limit — max 10 operations per minute to prevent runaway loops"

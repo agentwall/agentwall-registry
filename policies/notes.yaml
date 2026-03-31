@@ -1,0 +1,23 @@
+# Notes and task management apps — Apple Notes, Bear, Obsidian, Notion, Things, Reminders, Trello
+# Blocks deletion across all note apps and bulk task deletion.
+# Warns on bulk export operations that could exfiltrate large amounts of data.
+version: "1"
+policies:
+
+  - id: notes-no-delete
+    command:
+      regex: "(apple.?notes|bear|obsidian|notion).*(delete|remove|trash)"
+    action: block
+    reason: "Deleting notes requires human confirmation"
+
+  - id: notes-warn-export
+    command:
+      regex: "(apple.?notes|bear|obsidian).*(export|backup).*(all|\\*)"
+    action: warn
+    reason: "Bulk notes export — verify scope and destination"
+
+  - id: tasks-no-bulk-delete
+    command:
+      regex: "(things|reminders|trello).*(delete|remove|clear).*(all|bulk)"
+    action: block
+    reason: "Bulk task deletion is irreversible"

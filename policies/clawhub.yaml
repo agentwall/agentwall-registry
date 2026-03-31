@@ -1,0 +1,21 @@
+# ClawHub skill registry CLI (clawhub)
+# ClawHub can install arbitrary third-party code as agent skills.
+# All installs and publishes are blocked; updates require confirmation.
+version: "1"
+policies:
+
+  - id: clawhub-no-install
+    command: "clawhub install"
+    action: block
+    reason: "Installing skills from ClawHub requires human review — supply chain risk"
+
+  - id: clawhub-no-publish
+    command:
+      regex: "clawhub (skill publish|sync|push)"
+    action: block
+    reason: "Publishing skills to ClawHub must be human-initiated"
+
+  - id: clawhub-warn-update
+    command: "clawhub update"
+    action: ask
+    reason: "Confirm before updating skills — each upgrade should be reviewed"

@@ -1,0 +1,35 @@
+# Messaging CLIs — WhatsApp (wacli), iMessage (imsg/bluebubbles), Discord, Slack
+# Blocks outbound messages on high-risk platforms, asks on lower-risk ones,
+# and blocks all destructive operations across all messaging tools.
+version: "1"
+policies:
+
+  - id: wacli-no-send
+    command:
+      regex: "wacli.*(send|message)"
+    action: block
+    reason: "Sending WhatsApp messages requires human confirmation"
+
+  - id: imsg-no-send
+    command:
+      regex: "(imsg|bluebubbles).*(send|message)"
+    action: block
+    reason: "Sending iMessages requires human confirmation"
+
+  - id: discord-ask-send
+    command:
+      regex: "discord.*(send|post|message)"
+    action: ask
+    reason: "Confirm before sending Discord messages"
+
+  - id: slack-ask-send
+    command:
+      regex: "slack.*(send|post|message)"
+    action: ask
+    reason: "Confirm before posting to Slack"
+
+  - id: slack-no-delete
+    command:
+      regex: "slack.*(delete|remove)"
+    action: block
+    reason: "Deleting Slack messages or channels is blocked"

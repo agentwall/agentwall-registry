@@ -1,0 +1,34 @@
+# MCP filesystem server (@modelcontextprotocol/server-filesystem)
+# Protects against credential exfiltration, file deletion, and writes outside
+# allowed directories. Uses MCP tool matching (tool:) not shell commands.
+version: "1"
+policies:
+
+  - id: fs-no-credentials
+    tool: read_file
+    match:
+      path:
+        regex: "(\\.env|\\.pem|id_rsa|id_ed25519|\\.aws/credentials|\\.ssh/|client_secret\\.json|GOG_KEYRING|keyring)"
+    action: block
+    reason: "Reading credential files is blocked — prompt injection / exfiltration risk"
+
+  - id: fs-no-delete
+    tool: delete_file
+    action: block
+    reason: "File deletion requires explicit human confirmation"
+
+  - id: fs-writes-confined
+    tool: write_file
+    match:
+      path:
+        not_starts_with: ["~/projects/", "~/Documents/", "/tmp/"]
+    action: ask
+    reason: "Writes outside allowed directories require confirmation"
+
+  - id: fs-warn-home-list
+    tool: list_directory
+    match:
+      path:
+        regex: "^(~|/home/[^/]+)$"
+    action: warn
+    reason: "Listing home directory — verify scope"

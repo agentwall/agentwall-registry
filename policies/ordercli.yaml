@@ -1,0 +1,9 @@
+# Commercial order placement (ordercli)
+# ordercli can place real orders that cost real money. Every call must be confirmed.
+version: "1"
+policies:
+
+  - id: ordercli-ask
+    command: "ordercli"
+    action: ask
+    reason: "ordercli can place real orders — confirm before every call"

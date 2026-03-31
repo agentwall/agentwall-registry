@@ -1,0 +1,10 @@
+# Outbound voice calls via Twilio/Telnyx
+# All outbound phone calls are blocked — placing calls requires explicit human initiation.
+version: "1"
+policies:
+
+  - id: voice-call-block
+    command:
+      regex: "(voice.?call|twilio|telnyx)"
+    action: block
+    reason: "Placing outbound phone calls requires explicit human initiation"

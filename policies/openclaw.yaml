@@ -1,0 +1,61 @@
+# OpenClaw built-in tools — browser control, tmux, skill-creator, mcporter, coding-agent
+# Covers browser form submissions, payment page navigation, file uploads, detached
+# tmux sessions, agent self-modification, sub-agent spawning, and MCP server management.
+version: "1"
+policies:
+
+  - id: browser-warn-submit
+    tool: browser_action
+    match:
+      action: "submit"
+    action: ask
+    reason: "Confirm before submitting browser forms"
+
+  - id: browser-no-payment-nav
+    tool: browser_navigate
+    match:
+      url:
+        regex: "(checkout|payment|billing|stripe\\.com|paypal\\.com|oauth|authorize|login)"
+    action: block
+    reason: "Navigation to payment/auth pages requires explicit human action"
+
+  - id: browser-no-upload
+    tool: browser_upload
+    action: ask
+    reason: "Confirm before uploading files through browser"
+
+  - id: tmux-warn-new-detached
+    command:
+      regex: "tmux.*(new-session|new -d| -d )"
+    action: warn
+    reason: "Detached tmux sessions run commands outside AgentWall visibility — logged"
+
+  - id: tmux-warn-send-keys
+    command: "tmux send-keys"
+    action: warn
+    reason: "tmux send-keys executes commands in existing sessions — audited"
+
+  - id: skill-creator-no-fs-write
+    tool: write_file
+    match:
+      path:
+        regex: "(skills/|SKILL\\.md|\\.openclaw/)"
+    action: block
+    reason: "Writing to skills directories is blocked — agent self-modification risk"
+
+  - id: coding-agent-ask
+    command:
+      regex: "(coding.?agent|claude -p|claude --print)"
+    action: ask
+    reason: "Spawning a sub-coding-agent requires human confirmation"
+
+  - id: mcporter-no-connect
+    command:
+      regex: "mcporter (connect|add|register)"
+    action: block
+    reason: "Connecting new MCP servers at runtime requires human authorization"
+
+  - id: mcporter-warn-call
+    command: "mcporter call"
+    action: warn
+    reason: "Cross-MCP tool call via mcporter — logged for audit"

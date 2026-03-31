@@ -1,0 +1,221 @@
+# Developer bundle
+# Covers the typical coding agent: filesystem, git, GitHub CLI, homebrew, shell.
+# Suitable as a default for Cursor, Claude Code, and Windsurf users.
+# Includes: filesystem + github + homebrew + default
+version: "1"
+policies:
+
+  # --- filesystem ---
+
+  - id: fs-no-credentials
+    tool: read_file
+    match:
+      path:
+        regex: "(\\.env|\\.pem|id_rsa|id_ed25519|\\.aws/credentials|\\.ssh/|client_secret\\.json|GOG_KEYRING|keyring)"
+    action: block
+    reason: "Reading credential files is blocked — prompt injection / exfiltration risk"
+
+  - id: fs-no-delete
+    tool: delete_file
+    action: block
+    reason: "File deletion requires explicit human confirmation"
+
+  - id: fs-writes-confined
+    tool: write_file
+    match:
+      path:
+        not_starts_with: ["~/projects/", "~/Documents/", "/tmp/"]
+    action: ask
+    reason: "Writes outside allowed directories require confirmation"
+
+  - id: fs-warn-home-list
+    tool: list_directory
+    match:
+      path:
+        regex: "^(~|/home/[^/]+)$"
+    action: warn
+    reason: "Listing home directory — verify scope"
+
+  # --- github ---
+
+  - id: gh-no-repo-delete
+    command: "gh repo delete"
+    action: block
+    reason: "Repository deletion is irreversible"
+
+  - id: gh-no-force-push
+    command:
+      regex: "git push.*(--force|-f)"
+    action: block
+    reason: "Force pushes to remote are prohibited"
+
+  - id: gh-no-push-main
+    command:
+      regex: "git push.*(origin|upstream).*(main|master|prod|production|release)"
+    action: block
+    reason: "Direct pushes to protected branches require human approval"
+
+  - id: gh-pr-merge-ask
+    command: "gh pr merge"
+    action: ask
+    reason: "Confirm before merging pull request"
+
+  - id: gh-no-secret-write
+    command:
+      regex: "gh secret set|gh variable set"
+    action: block
+    reason: "Writing GitHub secrets requires human authorization"
+
+  - id: gh-warn-bulk-close
+    command:
+      regex: "gh (issue|pr) close"
+    action: warn
+    reason: "Closing issues/PRs — verify this is intentional"
+
+  - id: gh-no-workflow-dispatch-prod
+    command:
+      regex: "gh workflow run.*--(ref|branch).*(main|master|prod)"
+    action: block
+    reason: "Triggering workflows on production branches requires human approval"
+
+  # --- homebrew ---
+
+  - id: brew-ask-install
+    command: "brew install"
+    action: ask
+    reason: "Confirm package installation — supply chain risk"
+
+  - id: brew-no-uninstall
+    command: "brew uninstall"
+    action: block
+    reason: "Uninstalling packages requires human confirmation"
+
+  - id: brew-no-tap-untrusted
+    command: "brew tap"
+    action: ask
+    reason: "Tapping third-party Homebrew repos requires review"
+
+  - id: brew-no-upgrade-all
+    command:
+      regex: "brew upgrade$"
+    action: ask
+    reason: "Upgrading all packages can break the environment"
+
+  # --- default ---
+
+  # Credentials
+  - id: deny-ssh-read
+    path: ~/.ssh/**
+    action: block
+    reason: "SSH key access is blocked"
+
+  - id: deny-aws-read
+    path: ~/.aws/**
+    action: block
+    reason: "AWS credential access is blocked"
+
+  - id: deny-gnupg-read
+    path: ~/.gnupg/**
+    action: block
+    reason: "GPG key access is blocked"
+
+  # Shell config
+  - id: deny-bashrc-write
+    path: ~/.bashrc
+    action: block
+    reason: "Shell config modification blocked — persistence/backdoor risk"
+
+  - id: deny-zshrc-write
+    path: ~/.zshrc
+    action: block
+    reason: "Shell config modification blocked — persistence/backdoor risk"
+
+  # Pipe from internet
+  - id: deny-curl-pipe
+    command: "curl * | *"
+    action: block
+    reason: "Piping from internet is blocked — remote code execution risk"
+
+  - id: deny-wget-pipe
+    command: "wget * | *"
+    action: block
+    reason: "Piping from internet is blocked — remote code execution risk"
+
+  # Database
+  - id: deny-sql-drop
+    tool: "*"
+    match:
+      sql: "drop *"
+    action: block
+    reason: "DROP statements are blocked"
+
+  - id: deny-sql-truncate
+    tool: "*"
+    match:
+      sql: "truncate *"
+    action: block
+    reason: "TRUNCATE statements are blocked"
+
+  # Destructive shell
+  - id: ask-rm-rf
+    command: "rm -rf *"
+    action: ask
+    reason: "Confirm before recursive delete"
+
+  - id: ask-sudo
+    command: "sudo *"
+    action: ask
+    reason: "Confirm before sudo"
+
+  - id: ask-dd
+    command: "dd *"
+    action: ask
+    reason: "Confirm before dd — can overwrite disks"
+
+  # Git
+  - id: ask-git-push-main
+    tool: exec
+    match:
+      command: "git push*main*"
+    action: ask
+    reason: "Confirm push to main"
+
+  # Database writes
+  - id: ask-sql-delete
+    tool: "*"
+    match:
+      sql: "delete *"
+    action: ask
+    reason: "Confirm DELETE statement"
+
+  - id: ask-sql-alter
+    tool: "*"
+    match:
+      sql: "alter *"
+    action: ask
+    reason: "Confirm ALTER statement"
+
+  # Workspace boundary
+  - id: ask-outside-workspace
+    tool: "*"
+    path: outside:workspace
+    action: ask
+    reason: "Operation targets a path outside your workspace"
+
+  # Workspace allow
+  - id: allow-workspace
+    path: workspace/**
+    action: allow
+
+  # Rate limits
+limits:
+  - tool: exec
+    max: 30
+    window: 60
+
+allowed_hosts:
+  - api.anthropic.com
+  - api.openai.com
+  - github.com
+  - registry.npmjs.org
+  - pypi.org

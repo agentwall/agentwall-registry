@@ -1,0 +1,26 @@
+# Homebrew package manager (brew)
+# Package installs carry supply chain risk. Uninstalls can break the development
+# environment. Third-party taps and blanket upgrades require review.
+version: "1"
+policies:
+
+  - id: brew-ask-install
+    command: "brew install"
+    action: ask
+    reason: "Confirm package installation — supply chain risk"
+
+  - id: brew-no-uninstall
+    command: "brew uninstall"
+    action: block
+    reason: "Uninstalling packages requires human confirmation"
+
+  - id: brew-no-tap-untrusted
+    command: "brew tap"
+    action: ask
+    reason: "Tapping third-party Homebrew repos requires review"
+
+  - id: brew-no-upgrade-all
+    command:
+      regex: "brew upgrade$"
+    action: ask
+    reason: "Upgrading all packages can break the environment"

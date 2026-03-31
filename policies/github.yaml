@@ -1,0 +1,45 @@
+# GitHub CLI (gh) and git
+# Protects against repo deletion, force pushes, direct pushes to protected branches,
+# secret writes, and workflow dispatch on production branches.
+version: "1"
+policies:
+
+  - id: gh-no-repo-delete
+    command: "gh repo delete"
+    action: block
+    reason: "Repository deletion is irreversible"
+
+  - id: gh-no-force-push
+    command:
+      regex: "git push.*(--force|-f)"
+    action: block
+    reason: "Force pushes to remote are prohibited"
+
+  - id: gh-no-push-main
+    command:
+      regex: "git push.*(origin|upstream).*(main|master|prod|production|release)"
+    action: block
+    reason: "Direct pushes to protected branches require human approval"
+
+  - id: gh-pr-merge-ask
+    command: "gh pr merge"
+    action: ask
+    reason: "Confirm before merging pull request"
+
+  - id: gh-no-secret-write
+    command:
+      regex: "gh secret set|gh variable set"
+    action: block
+    reason: "Writing GitHub secrets requires human authorization"
+
+  - id: gh-warn-bulk-close
+    command:
+      regex: "gh (issue|pr) close"
+    action: warn
+    reason: "Closing issues/PRs — verify this is intentional"
+
+  - id: gh-no-workflow-dispatch-prod
+    command:
+      regex: "gh workflow run.*--(ref|branch).*(main|master|prod)"
+    action: block
+    reason: "Triggering workflows on production branches requires human approval"
